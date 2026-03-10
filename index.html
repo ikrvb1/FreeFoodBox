@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreeFoodBox — Community Food Boxes in San Diego</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.css" rel="stylesheet" />
+  <script src="https://api.mapbox.com/mapbox-gl-js/v3.3.0/mapbox-gl.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brown:        #5D2D09;
+      --brown-dark:   #3e1e06;
+      --brown-mid:    #7a3d0f;
+      --brown-light:  #9c5220;
+      --green:        #C5D28C;
+      --green-dark:   #a8b96c;
+      --green-pale:   #edf2d0;
+      --text:         #2a1505;
+      --muted:        #9c7b60;
+      --border:       #d4b896;
+      --border-light: #ecdfc8;
+      --surface:      #fdf8f2;
+      --bg:           #f7f0e4;
+      --danger:       #c0392b;
+      --warn:         #d4850a;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body:    'DM Sans', sans-serif;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+
+    /* ════════════════════════════════ HEADER */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      height: 62px; background: var(--brown);
+      border-bottom: 3px solid var(--brown-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 22px;
+      box-shadow: 0 2px 14px rgba(93,45,9,.4);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 11px; line-height: 1;
+    }
+    .logo-icon {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--green);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .logo-name {
+      font-family: var(--font-display);
+      font-size: 21px; font-weight: 800;
+      color: var(--green); letter-spacing: -.01em;
+    }
+    .logo-tagline {
+      font-size: 10px; font-weight: 500;
+      color: rgba(197,210,140,.6);
+      letter-spacing: .13em; text-transform: uppercase;
+      display: block; margin-top: 2px;
+    }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .count-badge {
+      font-size: 11px; font-weight: 600;
+      background: rgba(197,210,140,.13);
+      border: 1px solid rgba(197,210,140,.3);
+      padding: 5px 12px; border-radius: 20px; color: var(--green);
+    }
+    .btn-add {
+      background: var(--green); color: var(--brown);
+      font-size: 13px; font-weight: 700;
+      border: none; border-radius: 8px;
+      padding: 9px 16px; cursor: pointer;
+      transition: background .15s, transform .1s;
+    }
+    .btn-add:hover { background: var(--green-pale); transform: translateY(-1px); }
+
+    /* ════════════════════════════════ LAYOUT */
+    .app { display: flex; height: 100vh; padding-top: 62px; }
+
+    /* ════════════════════════════════ SIDEBAR */
+    .sidebar {
+      width: 340px; flex-shrink: 0;
+      background: var(--surface);
+      border-right: 2px solid var(--border-light);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── INTRO ── */
+    .intro-banner {
+      background: var(--brown);
+      padding: 18px 16px 16px;
+      border-bottom: 2px solid var(--brown-dark);
+    }
+    .intro-eyebrow {
+      font-size: 10px; font-weight: 700; letter-spacing: .14em;
+      text-transform: uppercase; color: rgba(197,210,140,.6);
+      margin-bottom: 6px;
+    }
+    .intro-headline {
+      font-family: var(--font-display);
+      font-size: 17px; font-weight: 800; font-style: italic;
+      color: var(--green); line-height: 1.3;
+      margin-bottom: 10px;
+    }
+    .intro-body {
+      font-size: 12.5px; line-height: 1.65;
+      color: rgba(255,255,255,.78);
+    }
+    .intro-body strong { color: var(--green); font-weight: 600; }
+    .intro-rules {
+      display: flex; gap: 8px; margin-top: 12px;
+    }
+    .rule-pill {
+      flex: 1; text-align: center;
+      background: rgba(197,210,140,.12);
+      border: 1px solid rgba(197,210,140,.25);
+      border-radius: 8px; padding: 8px 6px;
+      color: var(--green); font-size: 11px; font-weight: 600;
+      line-height: 1.4;
+    }
+    .rule-pill span { display: block; font-size: 18px; margin-bottom: 3px; }
+
+    /* ── SEARCH ── */
+    .search-wrap {
+      padding: 12px; background: var(--bg);
+      border-bottom: 1px solid var(--border-light);
+    }
+    .search-box {
+      width: 100%; background: #fff;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 9px 14px; color: var(--text);
+      font-family: var(--font-body); font-size: 14px;
+      outline: none; transition: border-color .2s;
+    }
+    .search-box:focus { border-color: var(--brown); }
+    .search-box::placeholder { color: var(--muted); }
+
+    /* ── FILTERS ── */
+    .filter-row {
+      display: flex; gap: 6px; padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      flex-wrap: wrap; background: var(--bg);
+    }
+    .chip {
+      font-size: 11px; font-weight: 600;
+      padding: 5px 11px; border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: transparent; color: var(--muted);
+      cursor: pointer; transition: all .15s;
+    }
+    .chip:hover { border-color: var(--brown-light); color: var(--brown); }
+    .chip.active { border-color: var(--brown); background: var(--brown); color: var(--green); }
+
+    /* ── LIST ── */
+    .list-header {
+      padding: 12px 14px 5px;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .12em; color: var(--muted); text-transform: uppercase;
+    }
+    .machine-list { overflow-y: auto; flex: 1; padding: 0 8px 16px; }
+    .machine-list::-webkit-scrollbar { width: 4px; }
+    .machine-list::-webkit-scrollbar-track { background: transparent; }
+    .machine-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ── CARD ── */
+    .box-card {
+      background: #fff;
+      border: 1.5px solid var(--border-light);
+      border-radius: 12px; padding: 13px 14px;
+      margin-bottom: 8px; cursor: pointer;
+      transition: border-color .2s, box-shadow .2s, transform .15s;
+    }
+    .box-card:hover { border-color: var(--brown-light); box-shadow: 0 2px 10px rgba(93,45,9,.1); transform: translateX(2px); }
+    .box-card.active { border-color: var(--brown); background: #fdf6ee; box-shadow: 0 2px 14px rgba(93,45,9,.15); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .card-name { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); }
+    .status-pill {
+      font-size: 9px; font-weight: 700;
+      padding: 3px 8px; border-radius: 10px;
+      white-space: nowrap; flex-shrink: 0;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .status-pill.stocked  { background: rgba(76,175,80,.12);  color: #2e7d32; }
+    .status-pill.low      { background: rgba(212,133,10,.12); color: var(--warn); }
+    .status-pill.empty    { background: rgba(192,57,43,.12);  color: var(--danger); }
+    .status-pill.unknown  { background: rgba(156,123,96,.12); color: var(--muted); }
+
+    .card-addr { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .card-hours { font-size: 11px; color: var(--brown-light); margin-top: 4px; font-weight: 500; }
+
+    .card-stock-bar {
+      margin-top: 10px;
+      background: var(--border-light); border-radius: 4px; height: 5px; overflow: hidden;
+    }
+    .card-stock-fill {
+      height: 100%; border-radius: 4px;
+      transition: width .3s;
+    }
+    .fill-stocked { background: #4caf50; }
+    .fill-low     { background: var(--warn); }
+    .fill-empty   { background: var(--danger); }
+    .fill-unknown { background: var(--muted); }
+
+    .card-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px;
+    }
+    .card-denom { font-size: 11px; color: var(--muted); }
+    .card-actions { display: flex; gap: 5px; }
+    .mini-btn {
+      font-size: 10px; font-weight: 700; letter-spacing: .04em;
+      padding: 3px 9px; border-radius: 6px; border: none; cursor: pointer;
+      transition: opacity .15s;
+    }
+    .mini-btn:hover { opacity: .8; }
+    .mini-btn.take { background: rgba(93,45,9,.1); color: var(--brown); }
+    .mini-btn.leave { background: var(--green); color: var(--brown); }
+
+    /* ════════════════════════════════ MAP */
+    .map-wrap { flex: 1; position: relative; }
+    #map { width: 100%; height: 100%; }
+
+    /* ── MARKER ── */
+    .box-marker {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid #fff;
+      cursor: pointer;
+      will-change: transform;
+      transform: translate3d(0,0,0);
+      box-shadow: 0 3px 12px rgba(0,0,0,.28);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      transition: box-shadow .15s, border-color .15s;
+    }
+    .box-marker:hover { box-shadow: 0 5px 18px rgba(0,0,0,.38); border-color: var(--green); }
+    .box-marker.stocked { background: var(--brown); }
+    .box-marker.low     { background: var(--warn); }
+    .box-marker.empty   { background: var(--danger); }
+    .box-marker.unknown { background: var(--muted); }
+
+    /* ── POPUP ── */
+    .mapboxgl-popup-content {
+      background: #fff !important;
+      border: 2px solid var(--border-light) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 8px 32px rgba(93,45,9,.2) !important;
+      padding: 0 !important;
+      min-width: 250px; max-width: 290px;
+      font-family: var(--font-body); color: var(--text);
+      overflow: hidden;
+    }
+    .mapboxgl-popup-tip { border-top-color: #fff !important; border-bottom-color: #fff !important; }
+    .mapboxgl-popup-close-button { color: var(--muted) !important; font-size: 18px !important; right: 10px !important; top: 8px !important; background: none !important; }
+    .mapboxgl-popup-close-button:hover { color: var(--brown) !important; }
+
+    .popup-header { background: var(--brown); padding: 14px 36px 12px 14px; }
+    .popup-name { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: var(--green); line-height: 1.3; }
+    .popup-denom { font-size: 11px; color: rgba(197,210,140,.65); margin-top: 2px; }
+
+    .popup-body { padding: 12px 14px 14px; }
+    .popup-addr { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+    .popup-stock-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 5px; }
+    .popup-stock-bar { background: var(--border-light); border-radius: 4px; height: 7px; overflow: hidden; margin-bottom: 4px; }
+    .popup-stock-fill { height: 100%; border-radius: 4px; }
+    .popup-stock-text { font-size: 11px; font-weight: 600; margin-bottom: 10px; }
+    .stock-stocked { color: #2e7d32; }
+    .stock-low     { color: var(--warn); }
+    .stock-empty   { color: var(--danger); }
+    .stock-unknown { color: var(--muted); }
+
+    .popup-row { display: flex; gap: 8px; align-items: baseline; margin-top: 5px; }
+    .popup-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; flex-shrink: 0; }
+    .popup-val { font-size: 12px; color: var(--text); }
+
+    .popup-cta-row { display: flex; gap: 8px; margin-top: 14px; }
+    .popup-btn {
+      flex: 1; padding: 9px 6px; border: none; border-radius: 8px;
+      font-size: 12px; font-weight: 700; cursor: pointer; transition: opacity .15s;
+    }
+    .popup-btn:hover { opacity: .85; }
+    .popup-btn.directions { background: var(--brown); color: var(--green); }
+    .popup-btn.report     { background: var(--green-pale); color: var(--brown); border: 1.5px solid var(--green-dark); }
+
+    /* ── MAP CONTROLS ── */
+    .map-controls { position: absolute; bottom: 36px; right: 16px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
+    .map-btn { width: 42px; height: 42px; background: #fff; border: 2px solid var(--border); border-radius: 10px; color: var(--brown); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color .15s, background .15s; box-shadow: 0 2px 8px rgba(93,45,9,.12); }
+    .map-btn:hover { border-color: var(--brown); background: var(--bg); }
+
+    /* ── MAP LEGEND ── */
+    .map-legend {
+      position: absolute; bottom: 36px; left: 16px; z-index: 500;
+      background: #fff; border: 1.5px solid var(--border);
+      border-radius: 10px; padding: 10px 13px;
+      box-shadow: 0 2px 8px rgba(93,45,9,.1);
+      font-size: 11px;
+    }
+    .legend-title { font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 9px; margin-bottom: 7px; }
+    .legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: var(--text); }
+    .legend-row:last-child { margin-bottom: 0; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── API BANNER ── */
+    .api-banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 600; background: var(--brown); border: 2px solid var(--green); border-radius: 8px; padding: 10px 16px; font-size: 11px; font-weight: 600; color: var(--green); text-align: center; white-space: nowrap; box-shadow: 0 4px 16px rgba(93,45,9,.3); }
+
+    /* ════════════════════════════════ MODAL */
+    .modal-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(93,45,9,.5); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--surface); border: 2px solid var(--border); border-radius: 16px; padding: 28px; width: 450px; max-width: 95vw; transform: translateY(16px); transition: transform .25s; box-shadow: 0 16px 48px rgba(93,45,9,.25); max-height: 90vh; overflow-y: auto; }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-title { font-family: var(--font-display); font-size: 20px; font-weight: 800; margin-bottom: 4px; color: var(--brown); }
+    .modal-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 6px; }
+    .field input, .field select, .field textarea { width: 100%; background: #fff; border: 1.5px solid var(--border); border-radius: 8px; padding: 10px 12px; color: var(--text); font-family: var(--font-body); font-size: 14px; outline: none; transition: border-color .2s; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brown); }
+    .field select option { background: #fff; }
+    .field textarea { resize: vertical; min-height: 68px; }
+    .field-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .field-row { display: flex; gap: 10px; }
+    .field-row .field { flex: 1; margin-bottom: 0; }
+    .modal-divider { border: none; border-top: 1px solid var(--border-light); margin: 16px 0; }
+    .modal-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 12px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .btn-cancel { flex: 1; padding: 10px; border-radius: 8px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-cancel:hover { border-color: var(--brown-light); color: var(--brown); }
+    .btn-submit { flex: 2; padding: 10px; border-radius: 8px; border: none; background: var(--brown); color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s; }
+    .btn-submit:hover { background: var(--brown-mid); }
+
+    /* ── TOAST ── */
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 3000; background: var(--brown); border: 2px solid var(--green); color: var(--green); font-size: 12px; font-weight: 600; padding: 10px 22px; border-radius: 8px; opacity: 0; transition: all .3s; pointer-events: none; box-shadow: 0 4px 16px rgba(93,45,9,.3); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      .sidebar { width: 100%; height: 52vh; border-right: none; border-bottom: 2px solid var(--border-light); }
+      .app { flex-direction: column; }
+      .map-wrap { flex: 1; min-height: 48vh; }
+      .map-legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏡</div>
+    <div>
+      <div class="logo-name">FreeFoodBox</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="count-badge" id="countBadge">0 boxes</div>
+    <button class="btn-add" onclick="openModal()">+ Add a Box</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+
+    <!-- ── INTRO ── -->
+    <div class="intro-banner">
+      <div class="intro-eyebrow">San Diego County</div>
+      <p class="intro-body">
+        <strong>FreeFoodBox</strong> is a network of community food boxes hosted at local churches.
+        No registration, no judgment. Just neighbors helping neighbors.
+      </p>
+    </div>
+
+    <!-- ── SEARCH ── -->
+    <div class="search-wrap">
+      <input class="search-box" id="searchInput" type="text" placeholder="Search by church or neighborhood…" oninput="filterBoxes()" />
+    </div>
+
+    <!-- ── FILTERS ── -->
+    <div class="filter-row">
+      <button class="chip active" data-cat="all"     onclick="setFilter('all', this)">All</button>
+      <button class="chip" data-cat="stocked"  onclick="setFilter('stocked', this)">🟢 Stocked</button>
+      <button class="chip" data-cat="low"      onclick="setFilter('low', this)">🟡 Running Low</button>
+      <button class="chip" data-cat="empty"    onclick="setFilter('empty', this)">🔴 Empty</button>
+    </div>
+
+    <div class="list-header" id="listHeader">Loading…</div>
+    <div class="machine-list" id="boxList"></div>
+  </aside>
+
+  <div class="map-wrap">
+    <div id="map"></div>
+    <div class="api-banner" id="apiBanner">⚠ Replace YOUR_MAPBOX_TOKEN in the script with your token from account.mapbox.com</div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="legend-title">Box Status</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--brown)"></div>Stocked</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--warn)"></div>Running Low</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--danger)"></div>Empty</div>
+      <div class="legend-row"><div class="legend-dot" style="background:var(--muted)"></div>Unknown</div>
+    </div>
+
+    <div class="map-controls">
+      <button class="map-btn" title="My location" onclick="goToMyLocation()">📍</button>
+      <button class="map-btn" title="Fit all boxes" onclick="fitAll()">⛶</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD BOX MODAL ── -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">Add a Food Box</div>
+    <div class="modal-subtitle">Know of a FreeFoodBox that isn't listed? Add it to help the community.</div>
+
+    <div class="modal-section-label">Location</div>
+    <div class="field"><label>Church Name</label><input type="text" id="f_name" placeholder="e.g. Grace Community Church" /></div>
+    <div class="field"><label>Denomination <span style="font-weight:400;text-transform:none;">(optional)</span></label><input type="text" id="f_denom" placeholder="e.g. Baptist, Catholic, Non-denominational…" /></div>
+    <div class="field"><label>Address</label><input type="text" id="f_addr" placeholder="123 Main St, San Diego, CA" /></div>
+    <div class="field-row">
+      <div class="field"><label>Latitude</label><input type="number" id="f_lat" placeholder="32.7749" step="any" /></div>
+      <div class="field"><label>Longitude</label><input type="number" id="f_lng" placeholder="-117.0718" step="any" /></div>
+    </div>
+    <div class="field"><label>Access Hours</label><input type="text" id="f_hours" placeholder="e.g. Mon–Fri 9am–5pm, or Always accessible" /></div>
+
+    <hr class="modal-divider" />
+    <div class="modal-section-label">Box Details</div>
+
+    <div class="field">
+      <label>Current Stock Level</label>
+      <select id="f_status">
+        <option value="stocked">Stocked — plenty available</option>
+        <option value="low">Running Low — needs donations</option>
+        <option value="empty">Empty — please donate!</option>
+        <option value="unknown">Unknown</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Box description <span style="font-weight:400;text-transform:none;">(optional)</span></label>
+      <textarea id="f_notes" placeholder="e.g. Wooden box near the front door, stocked with canned goods and dry goods. Accepts sealed non-perishables."></textarea>
+      <div class="field-hint">Describe the box, what it typically holds, where exactly it's located.</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitBox()">Add Box →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  🔑  PASTE YOUR MAPBOX PUBLIC TOKEN BELOW
+//  Get one free at: https://account.mapbox.com/
+// ═══════════════════════════════════════════════════════════
+const MAPBOX_TOKEN = 'YOUR_MAPBOX_TOKEN';
+
+// ─── SEED DATA ───────────────────────────────────────────────────────────────
+const BOXES = [
+  {
+    id:1, name:"Skyline Church",
+    denom:"Non-denominational",
+    addr:"11330 Campo Rd, La Mesa, CA 91941",
+    lat:32.7365, lng:-116.9580,
+    status:"stocked",
+    notes:"Wooden box near the main entrance. Stocked with canned goods, pasta, and snacks. Always open to anyone.",
+  },
+  {
+    id:2, name:"Rock Church",
+    denom:"Non-denominational",
+    addr:"2277 Rosecrans St, San Diego, CA 92110",
+    lat:32.7357, lng:-117.2010,
+    status:"stocked",
+    hours:"Daily 9am–7pm",
+    notes:"Two boxes near the front lobby. Accepts sealed non-perishables and hygiene items.",
+  },
+  {
+    id:3, name:"Saint Michael's Catholic Church",
+    denom:"Catholic",
+    addr:"2809 54th St, San Diego, CA 92105",
+    lat:32.7412, lng:-117.0784,
+    status:"low",
+    hours:"Mon–Fri 8am–5pm",
+    notes:"Box is by the side entrance near the parking lot. Needs canned protein (beans, tuna, chicken).",
+  },
+  {
+    id:4, name:"Maranatha Chapel",
+    denom:"Evangelical",
+    addr:"10752 Coastwood Rd, San Diego, CA 92127",
+    lat:32.9680, lng:-117.1060,
+    status:"stocked",
+    hours:"Tue–Sun 9am–6pm",
+    notes:"Located in Building C near the cafeteria. Stocked regularly by congregation volunteers.",
+  },
+  {
+    id:5, name:"First Presbyterian Church SD",
+    denom:"Presbyterian",
+    addr:"320 Date St, San Diego, CA 92101",
+    lat:32.7143, lng:-117.1556,
+    status:"empty",
+    hours:"Mon–Fri 9am–4pm",
+    notes:"Box is empty — please donate! Located just inside the main entrance on the left. Accepts any sealed non-perishable food.",
+  },
+  {
+    id:6, name:"Chula Vista Seventh-day Adventist",
+    denom:"Adventist",
+    addr:"785 Hilltop Dr, Chula Vista, CA 91910",
+    lat:32.6335, lng:-117.0614,
+    status:"stocked",
+    hours:"Daily 8am–8pm",
+    notes:"Box is accessible from the ground floor hallway. Often stocked with fresh produce on Saturdays.",
+  },
+  {
+    id:7, name:"El Cajon First Baptist Church",
+    denom:"Baptist",
+    addr:"959 E Madison Ave, El Cajon, CA 92021",
+    lat:32.8022, lng:-116.9508,
+    status:"low",
+    hours:"Mon–Sat 9am–5pm",
+    notes:"Near the fellowship hall. Running low on breakfast items — oatmeal, cereal, and granola bars most needed.",
+  },
+  {
+    id:8, name:"Oceanside United Methodist",
+    denom:"Methodist",
+    addr:"511 Nevada St, Oceanside, CA 92054",
+    lat:33.1970, lng:-117.3737,
+    status:"unknown",
+    hours:"Call ahead to confirm",
+    notes:"Box location unconfirmed — if you visit, please update the status to help others.",
+  },
+  {
+    id:9, name:"Escondido Evangelical Free Church",
+    denom:"Evangelical Free",
+    addr:"1885 Encinas Ave, Escondido, CA 92029",
+    lat:33.1192, lng:-117.0642,
+    status:"stocked",
+    hours:"Mon–Fri 9am–6pm",
+    notes:"Accessible via north parking lot. Box is a large green wooden chest — hard to miss. Restocked Tuesdays.",
+  },
+  {
+    id:10, name:"Santee Community Church",
+    denom:"Non-denominational",
+    addr:"9710 Mission Gorge Rd, Santee, CA 92071",
+    lat:32.8385, lng:-116.9725,
+    status:"stocked",
+    hours:"Daily 10am–7pm",
+    notes:"Bright red box near the welcome sign. Stocked with a mix of canned goods, dry goods, and personal care items.",
+  },
+];
+
+const STATUS_COLORS = {
+  stocked: 'var(--brown)',
+  low:     'var(--warn)',
+  empty:   'var(--danger)',
+  unknown: 'var(--muted)',
+};
+const FILL_WIDTHS = { stocked:'90%', low:'35%', empty:'4%', unknown:'50%' };
+const STATUS_LABELS = { stocked:'Stocked', low:'Running Low', empty:'Empty', unknown:'Unknown' };
+
+// ─── MAP INIT ────────────────────────────────────────────────────────────────
+mapboxgl.accessToken = 'pk.eyJ1IjoiaWtydmIxIiwiYSI6ImNtbWp6aHF0cTFvNmEycG85OGwzNTh1MnEifQ.RmVzCpocAj6DsHrfExM1xQ';
+
+const map = new mapboxgl.Map({
+  container: 'map',
+  style: 'mapbox://styles/mapbox/outdoors-v12',
+  center: [-117.0718, 32.7749],
+  zoom: 9.5,
+  attributionControl: false,
+});
+
+map.addControl(new mapboxgl.AttributionControl({ compact: true }), 'bottom-right');
+map.on('load', () => document.getElementById('apiBanner').style.display = 'none');
+map.on('error', () => {
+  const b = document.getElementById('apiBanner');
+  b.textContent = '❌ Invalid Mapbox token — update MAPBOX_TOKEN at the top of the script';
+  b.style.borderColor = '#c0392b'; b.style.color = '#c0392b';
+});
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let allBoxes     = [...BOXES];
+let nextId       = BOXES.length + 1;
+let activeFilter = 'all';
+let markersMap   = {};
+let activeCard   = null;
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function createMarkerEl(b) {
+  const el = document.createElement('div');
+  el.className = `box-marker ${b.status}`;
+  el.textContent = '🏡';
+  return el;
+}
+
+function stockBar(status) {
+  const color = STATUS_COLORS[status];
+  const width = FILL_WIDTHS[status];
+  return `<div class="popup-stock-bar"><div class="popup-stock-fill" style="width:${width};background:${color}"></div></div>`;
+}
+
+function buildPopupHTML(b) {
+  const label = STATUS_LABELS[b.status];
+  return `
+    <div class="popup-header">
+      <div class="popup-name">${b.name}</div>
+      <div class="popup-denom">${b.denom || 'Community Church'}</div>
+    </div>
+    <div class="popup-body">
+      <div class="popup-addr">📍 ${b.addr}</div>
+      <div class="popup-stock-label">Box Stock Level</div>
+      ${stockBar(b.status)}
+      <div class="popup-stock-text stock-${b.status}">${label}</div>
+      ${b.hours ? `<div class="popup-row"><span class="popup-label">Hours&nbsp;</span><span class="popup-val">${b.hours}</span></div>` : ''}
+      ${b.notes ? `<div class="popup-row" style="margin-top:8px"><span class="popup-val" style="color:var(--muted);font-size:11.5px;line-height:1.5">${b.notes}</span></div>` : ''}
+      <div class="popup-cta-row">
+        <button class="popup-btn directions" onclick="openDirections(${b.lat},${b.lng})">🗺 Directions</button>
+        <button class="popup-btn report" onclick="reportBox(${b.id})">📋 Update Status</button>
+      </div>
+    </div>`;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderAll() {
+  Object.values(markersMap).forEach(({ marker }) => marker.remove());
+  markersMap = {};
+
+  const query    = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = allBoxes.filter(b => {
+    const matchStatus = activeFilter === 'all' || b.status === activeFilter;
+    const matchQ = !query
+      || b.name.toLowerCase().includes(query)
+      || b.addr.toLowerCase().includes(query)
+      || (b.denom||'').toLowerCase().includes(query);
+    return matchStatus && matchQ;
+  });
+
+  document.getElementById('listHeader').textContent =
+    `${filtered.length} box${filtered.length !== 1 ? 'es' : ''} found`;
+  document.getElementById('countBadge').textContent = `${allBoxes.length} boxes`;
+
+  const list = document.getElementById('boxList');
+  list.innerHTML = '';
+
+  filtered.forEach(b => {
+    // ── Sidebar card
+    const fillClass = `fill-${b.status}`;
+    const fillWidth = FILL_WIDTHS[b.status];
+    const card = document.createElement('div');
+    card.className = 'box-card';
+    card.id = `card-${b.id}`;
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-name">${b.name}</div>
+        <span class="status-pill ${b.status}">${STATUS_LABELS[b.status]}</span>
+      </div>
+      <div class="card-addr">${b.addr}</div>
+      ${b.hours ? `<div class="card-hours">🕐 ${b.hours}</div>` : ''}
+      <div class="card-stock-bar"><div class="card-stock-fill ${fillClass}" style="width:${fillWidth}"></div></div>
+      <div class="card-footer">
+        <span class="card-denom">${b.denom || 'Church'}</span>
+      </div>`;
+    card.onclick = () => selectBox(b.id);
+    list.appendChild(card);
+
+    // ── Mapbox marker
+    const popup = new mapboxgl.Popup({ offset: 22, closeButton: true, maxWidth: '290px' })
+      .setHTML(buildPopupHTML(b));
+
+    const marker = new mapboxgl.Marker({ element: createMarkerEl(b), anchor: 'center' })
+      .setLngLat([b.lng, b.lat])
+      .setPopup(popup)
+      .addTo(map);
+
+    marker.getElement().addEventListener('click', () => selectBox(b.id, false));
+    markersMap[b.id] = { marker, popup };
+  });
+}
+
+// ─── SELECTION ───────────────────────────────────────────────────────────────
+function selectBox(id, flyTo = true) {
+  if (activeCard) document.getElementById(`card-${activeCard}`)?.classList.remove('active');
+  activeCard = id;
+  const cardEl = document.getElementById(`card-${id}`);
+  if (cardEl) { cardEl.classList.add('active'); cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  const b = allBoxes.find(x => x.id === id);
+  if (!b) return;
+  if (flyTo) map.flyTo({ center: [b.lng, b.lat], zoom: 15, speed: 1.4, curve: 1.2 });
+  markersMap[id]?.marker.togglePopup();
+}
+
+// ─── LOG ACTION (take / donate) ───────────────────────────────────────────────
+function logAction(id, action) {
+  const b = allBoxes.find(x => x.id === id);
+  if (!b) return;
+  if (action === 'leave') {
+    if (b.status === 'empty') b.status = 'low';
+    else if (b.status === 'low') b.status = 'stocked';
+    showToast('🫙 Thank you for donating!');
+  } else {
+    showToast('🤲 Enjoy your meal!');
+  }
+  renderAll();
+}
+
+function reportBox(id) {
+  const b = allBoxes.find(x => x.id === id);
+  if (!b) return;
+  const choice = prompt(`Update status for "${b.name}":\n1 = Stocked\n2 = Running Low\n3 = Empty\n4 = Unknown\n\nEnter 1–4:`);
+  const map2 = { '1':'stocked','2':'low','3':'empty','4':'unknown' };
+  if (map2[choice]) { b.status = map2[choice]; renderAll(); showToast('✅ Status updated — thank you!'); }
+}
+
+// ─── FILTERS / SEARCH ────────────────────────────────────────────────────────
+function setFilter(cat, el) {
+  activeFilter = cat;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderAll();
+}
+function filterBoxes() { renderAll(); }
+
+// ─── MAP CONTROLS ────────────────────────────────────────────────────────────
+function fitAll() {
+  if (!allBoxes.length) return;
+  const bounds = new mapboxgl.LngLatBounds();
+  allBoxes.forEach(b => bounds.extend([b.lng, b.lat]));
+  map.fitBounds(bounds, { padding: 60, maxZoom: 14 });
+}
+function goToMyLocation() {
+  if (!navigator.geolocation) return showToast('Geolocation not supported');
+  navigator.geolocation.getCurrentPosition(
+    pos => map.flyTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: 14 }),
+    () => showToast('Could not get your location')
+  );
+}
+function openDirections(lat, lng) {
+  window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────────────
+function openModal()  { document.getElementById('modalOverlay').classList.add('open'); }
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+function submitBox() {
+  const name   = document.getElementById('f_name').value.trim();
+  const denom  = document.getElementById('f_denom').value.trim();
+  const addr   = document.getElementById('f_addr').value.trim();
+  const lat    = parseFloat(document.getElementById('f_lat').value);
+  const lng    = parseFloat(document.getElementById('f_lng').value);
+  const hours  = document.getElementById('f_hours').value.trim();
+  const status = document.getElementById('f_status').value;
+  const notes  = document.getElementById('f_notes').value.trim();
+  if (!name || !addr || isNaN(lat) || isNaN(lng)) { showToast('Please fill in all required fields'); return; }
+  const newB = { id: nextId++, name, denom, addr, lat, lng, hours, status, notes };
+  allBoxes.push(newB);
+  closeModal();
+  renderAll();
+  setTimeout(() => selectBox(newB.id), 100);
+  showToast('📦 Box added — thank you!');
+  ['f_name','f_denom','f_addr','f_lat','f_lng','f_hours','f_notes'].forEach(id => document.getElementById(id).value = '');
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+renderAll();
+</script>
+</body>
+</html>
